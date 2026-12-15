@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -6,7 +7,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export const PROJECT_ROOT = path.resolve(__dirname, "..", "..", "..");
-dotenv.config({ path: path.join(PROJECT_ROOT, ".env") });
+for (const envFile of [".env.local", ".env"]) {
+  const fullPath = path.join(PROJECT_ROOT, envFile);
+  if (fs.existsSync(fullPath)) {
+    dotenv.config({ path: fullPath });
+  }
+}
 
 function resolveProjectPath(raw: string | undefined, fallbackRel: string): string {
   const val = (raw || "").trim() || fallbackRel;
@@ -66,6 +72,10 @@ const defaultDevOrigins =
         "http://127.0.0.1:5173",
       ];
 
+const databaseUrl = buildDatabaseUrl();
+const databaseUrlUnpooled =
+  normalizePgConnectionString(process.env.DATABASE_URL_UNPOOLED) || databaseUrl;
+
 export const env = {
   appName: process.env.APP_NAME || "Nagaland Handbook 2026",
   appEnv: (process.env.APP_ENV || "development").toLowerCase(),
@@ -74,7 +84,10 @@ export const env = {
   sessionExpireMinutes: Number(process.env.SESSION_EXPIRE_MINUTES || 480),
   cookieName: "nhb_session",
   csrfCookieName: "nhb_csrf",
-  databaseUrl: buildDatabaseUrl(),
+  databaseUrl,
+  databaseUrlUnpooled,
+  neonBranch: (process.env.NEON_BRANCH || "").trim() || null,
+  neonBranchId: (process.env.NEON_BRANCH_ID || "").trim() || null,
   corsOrigins: Array.from(new Set([...envOrigins, ...defaultDevOrigins])),
   sourceDepartmentsDir: resolveProjectPath(
     process.env.SOURCE_DEPARTMENTS_DIR,

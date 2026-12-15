@@ -10,6 +10,16 @@ export const pool = new Pool({
   connectionTimeoutMillis: 10_000,
 });
 
+/** Direct (non-pooled) pool for DDL migrations and maintenance tasks per Neon best practices. */
+export function createDirectPool(): pg.Pool {
+  return new Pool({
+    connectionString: env.databaseUrlUnpooled,
+    max: 5,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 10_000,
+  });
+}
+
 export async function withTransaction<T>(
   fn: (client: pg.PoolClient) => Promise<T>
 ): Promise<T> {

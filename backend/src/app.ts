@@ -40,7 +40,12 @@ export function createApp() {
   app.get("/api/health", async (_req, res) => {
     try {
       await pool.query("SELECT 1");
-      res.json({ status: "ok", service: env.appName, database: "connected" });
+      res.json({
+        status: "ok",
+        service: env.appName,
+        database: "connected",
+        ...(env.neonBranch ? { branch: env.neonBranch } : {}),
+      });
     } catch (err) {
       res.status(503).json({
         status: "error",

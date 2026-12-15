@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: nagaland-handbook-api
+    runtime: node
+    region: singapore
+    plan: free
+    branch: main
+    rootDir: backend
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_NAME
+        value: Nagaland Handbook 2026
+      - key: APP_ENV
+        value: production
+      - key: NEON_BRANCH
+        value: production
+      - key: SESSION_EXPIRE_MINUTES
+        value: "480"
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "25"
+      - key: BACKEND_CORS_ORIGINS
+        value: https://handbook-link.vercel.app,https://frontend-one-orcin-96.vercel.app
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: SECRET_KEY
+        sync: false

@@ -1,4 +1,5 @@
-import { pool } from "./pool.js";
+import { env } from "../config/env.js";
+import { createDirectPool, pool } from "./pool.js";
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS roles (
@@ -239,9 +240,12 @@ CREATE INDEX IF NOT EXISTS ix_audit_logs_action_created ON audit_logs(action, cr
 `;
 
 export async function ensureSchema(): Promise<void> {
-  await pool.query(SCHEMA_SQL);
-  // Ensure PostgreSQL column defaults exist even if tables were originally created by Alembic without SQL defaults
-  await pool.query(`
+  const useDedicatedDirect = env.databaseUrlUnpooled !== env.databaseUrl;
+  const migrationPool = useDedicatedDirect ? createDirectPool() : pool;
+  try {
+    await migrationPool.query(SCHEMA_SQL);
+    // Ensure PostgreSQL column defaults exist even if tables were originally created by Alembic without SQL defaults
+    await migrationPool.query(`
     ALTER TABLE users ALTER COLUMN is_active SET DEFAULT TRUE;
     ALTER TABLE users ALTER COLUMN must_reset_password SET DEFAULT FALSE;
     ALTER TABLE users ALTER COLUMN failed_login_attempts SET DEFAULT 0;
@@ -277,9 +281,17 @@ export async function ensureSchema(): Promise<void> {
     ALTER TABLE submission_records ALTER COLUMN data_json SET DEFAULT '{}'::jsonb;
     ALTER TABLE submission_records ALTER COLUMN record_status SET DEFAULT 'DRAFT';
   `);
+  } finally {
+    if (useDedicatedDirect) {
+      await migrationPool.end();
+    }
+  }
 }
 
-if (process.argv[1] && process.argv[1].endsWith("migrate.ts")) {
+if (
+  process.argv[1] &&
+  (process.argv[1].endsWith("migrate.ts") || process.argv[1].endsWith("migrate.js"))
+) {
   ensureSchema()
     .then(() => {
       console.log("PostgreSQL schema verified/migrated successfully.");

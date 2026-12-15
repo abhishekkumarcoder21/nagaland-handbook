@@ -14,5 +14,7 @@ __pycache__/
 
 # Local Database & Runtime Files
 database/*.db
+database/neon_backup.sql
 uploads/
 exports/
+.neon
