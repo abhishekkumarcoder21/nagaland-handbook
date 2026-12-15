@@ -47,6 +47,7 @@ export function createApp() {
         ...(env.neonBranch ? { branch: env.neonBranch } : {}),
       });
     } catch (err) {
+      console.error("Health check failed:", err instanceof Error ? err.message : err);
       res.status(503).json({
         status: "error",
         service: env.appName,

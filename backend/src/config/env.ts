@@ -19,9 +19,20 @@ function resolveProjectPath(raw: string | undefined, fallbackRel: string): strin
   return path.isAbsolute(val) ? val : path.resolve(PROJECT_ROOT, val);
 }
 
+function stripQuotes(raw: string | undefined): string {
+  const s = (raw || "").trim();
+  if (
+    (s.startsWith('"') && s.endsWith('"') && s.length >= 2) ||
+    (s.startsWith("'") && s.endsWith("'") && s.length >= 2)
+  ) {
+    return s.slice(1, -1).trim();
+  }
+  return s;
+}
+
 function normalizePgConnectionString(rawUrl: string | undefined): string | null {
-  if (!rawUrl || !rawUrl.trim()) return null;
-  const trimmed = rawUrl.trim();
+  const trimmed = stripQuotes(rawUrl);
+  if (!trimmed) return null;
   if (trimmed.startsWith("sqlite")) {
     throw new Error("SQLite DATABASE_URL is not supported; PostgreSQL is required.");
   }
@@ -51,7 +62,7 @@ function buildDatabaseUrl(): string {
 }
 
 const secretKey =
-  process.env.SECRET_KEY?.trim() ||
+  stripQuotes(process.env.SECRET_KEY) ||
   "dev-only-override-this-secret-key-in-env-at-least-32-chars";
 if (secretKey.length < 24) {
   throw new Error("SECRET_KEY must be at least 24 characters long.");
